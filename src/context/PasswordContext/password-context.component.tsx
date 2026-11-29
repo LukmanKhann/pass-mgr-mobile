@@ -47,34 +47,25 @@ export const PasswordProvider = ({children}: {children: React.ReactNode}) => {
   const [passwords, setPasswords] = useState<IPasswordItemShape[]>([]);
   const {user} = useContext(AuthContext);
 
-  const userRef = useRef<typeof user>(user);
-  const encryptionKeyCache = useRef<{uid: string; key: string} | null>(null);
+ const userRef = useRef<typeof user>(user)
+  const encryptionKeyCache = useRef<{uid: string; key: string;} | null>(null)
 
-  // const getEncryptionKey = () => {
-  //   if (!user) return null;
-  //   return CryptoJS.SHA256(
-  //     user.uid + '6xDSGdNxFBP1ZMuuFdNQOFTrfVkmKF8i',
-  //   ).toString();
-  // };
-
-  userRef.current = user;
-  if(!user){
-    encryptionKeyCache.current = null;
+userRef.current = user
+if (!user){
+  encryptionKeyCache.current = null
+}
+ const getEncryptionKey = (): string | null =>{
+  const currentUser = userRef.current
+  if ( !currentUser) return null
+  if (encryptionKeyCache.current?.uid === currentUser.uid){
+    return encryptionKeyCache.current.key
   }
-
-  const getEncryptionKey = (): string | null => {
-    const currentUser = userRef.current;
-    if(!currentUser) return null;
-    if( encryptionKeyCache.current?.uid === currentUser.uid){
-      return encryptionKeyCache.current.key;
-    }
-    const key = CryptoJS.SHA256(
-      currentUser.uid + '6xDSGdNxFBP1ZMuuFdNQOFTrfVkmKF8i',
-    ).toString();
-    encryptionKeyCache.current = {uid: currentUser.uid, key};
-    return key;
-  }
-
+  const key = CryptoJS.SHA256(
+    currentUser.uid + '6xDSdNxFB1ZMuuFdNQOFTrfVkmFK8i'
+  ).toString()
+  encryptionKeyCache.current = {uid: currentUser.uid, key}
+  return key
+ }
   const encryptData = (data: string): string => {
     const key = getEncryptionKey();
     if (!key) return data;
@@ -93,10 +84,6 @@ export const PasswordProvider = ({children}: {children: React.ReactNode}) => {
     }
   };
 
-  // Keep legacy method names for backward compatibility
-  const encryptPassword = (password: string): string => encryptData(password);
-  const decryptPassword = (encryptedPassword: string): string => decryptData(encryptedPassword);
-
   useEffect(() => {
     if (!user) {
       return;
@@ -104,9 +91,6 @@ export const PasswordProvider = ({children}: {children: React.ReactNode}) => {
     const listnerUid = user.uid;
     const passwordsRef = ref(FIREBASE_REALTIME_DB, `passwords/${listnerUid}`);
     const unsubscribe = onValue(passwordsRef, (snapshot: any) => {
-      if (userRef.current?.uid !== listnerUid) {
-        return;
-      }
       if (snapshot.exists()) {
         const passwordsData = snapshot.val();
         const passwordsArray = Object.keys(passwordsData).map((key: string) => {
@@ -242,34 +226,6 @@ export const PasswordProvider = ({children}: {children: React.ReactNode}) => {
       console.error('Error deleting password from Realtime Database:', error);
     }
   };
-
-  // const setupRealtimeListener = () => {
-  //   if (!user) return;
-
-  //   const passwordsRef = ref(FIREBASE_REALTIME_DB, `passwords/${user.uid}`);
-  //   const onDataChange = (snapshot: any) => {
-  //     if (snapshot.exists()) {
-  //       const passwordsData = snapshot.val();
-  //       const passwordsArray = Object.keys(passwordsData).map((key: string) => {
-  //         const passwordData = passwordsData[key];
-  //         return {
-  //           id: key,
-  //           title: passwordData.title,
-  //           username: decryptData(passwordData.username),
-  //           password: decryptData(passwordData.password),
-  //           createdAt: handleFirebaseTimestamp(passwordData.createdAt),
-  //           updatedAt: handleFirebaseTimestamp(passwordData.updatedAt),
-  //           category: passwordData.category || 'General',
-  //         };
-  //       });
-  //       setPasswords(passwordsArray);
-  //     } else {
-  //       setPasswords([]);
-  //     }
-  //   };
-
-  //   return onValue(passwordsRef, onDataChange);
-  // };
 
   return (
     <PasswordContext.Provider
