@@ -47,25 +47,14 @@ export const PasswordProvider = ({children}: {children: React.ReactNode}) => {
   const [passwords, setPasswords] = useState<IPasswordItemShape[]>([]);
   const {user} = useContext(AuthContext);
 
- const userRef = useRef<typeof user>(user)
-  const encryptionKeyCache = useRef<{uid: string; key: string;} | null>(null)
 
-userRef.current = user
-if (!user){
-  encryptionKeyCache.current = null
-}
- const getEncryptionKey = (): string | null =>{
-  const currentUser = userRef.current
-  if ( !currentUser) return null
-  if (encryptionKeyCache.current?.uid === currentUser.uid){
-    return encryptionKeyCache.current.key
-  }
-  const key = CryptoJS.SHA256(
-    currentUser.uid + '6xDSdNxFB1ZMuuFdNQOFTrfVkmFK8i'
-  ).toString()
-  encryptionKeyCache.current = {uid: currentUser.uid, key}
-  return key
- }
+  const getEncryptionKey = () => {
+    if (!user) return null;
+    return CryptoJS.SHA256(
+      user.uid + '6xDSGdNxFBP1ZMuuFdNQOFTrfVkmKF8i',
+    ).toString();
+  };
+
   const encryptData = (data: string): string => {
     const key = getEncryptionKey();
     if (!key) return data;
