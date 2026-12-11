@@ -7,32 +7,53 @@ export interface IPasswordOptions {
 
 export function generatePassword(passwordLength: number, options: IPasswordOptions): string {
   const { lowerCase, upperCase, numbers, symbols } = options;
-  let characterList = '';
+  const enabledPools : string[] = [];
 
   const uppercaseChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const lowercaseChars = 'abcdefghijklmnopqrstuvwxyz';
   const specialChars = '!@#$%^&*()_+-=[]{}|;:,.<>?';
   const digitsChars = '0123456789';
 
-  if (upperCase) characterList += uppercaseChars;
-  if (lowerCase) characterList += lowercaseChars;
-  if (numbers) characterList += digitsChars;
-  if (symbols) characterList += specialChars;
+  if (upperCase)  enabledPools.push(uppercaseChars);
+  if (lowerCase) enabledPools.push(lowercaseChars);
+  if (numbers) enabledPools.push(digitsChars);
+  if (symbols)  enabledPools.push(specialChars);
 
-  if (characterList === '') {
+  if (enabledPools.length === 0) {
     throw new Error('Please select at least one character type');
   }
+    if(!Number.isInteger(passwordLength)|| passwordLength < enabledPools.length){
+        throw new Error (`Password length must be at least ${enabledPools.length} for the selected character types`)
+    }
 
-  return createPassword(characterList, passwordLength);
+  return createPassword(enabledPools, passwordLength);
+}
+function getSecureRandomInt(max: number): number{
+    const webCrypto = (globalThis as {crypto?: {getRandomValues?: (a: Uint32Array)=> Uint32Array}}).crypto;
+    if(!webCrypto?.getRandomValues){
+        throw new Error ("Cryptographically secure random generator is unavailable")
+    }
+    const buffer = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    let value = 0;
+    do{
+        webCrypto.getRandomValues(buffer);
+        value = buffer[0];
+    }while (value >= limit);
+    return value % max;
 }
 
-function createPassword(characters: string, passwordLength: number): string {
-  let result = '';
-  for (let i =  0; i < passwordLength; i++) {
-    const characterIndex = Math.floor(Math.random() * characters.length);
-    result += characters.charAt(characterIndex);
-  }
-  return result;
+function createPassword(enabledPools: string[], passwordLength: number): string {
+    const combinedPool = enabledPools.join('');
+    const chars = enabledPools.map(pool => pool.charAt(getSecureRandomInt(pool.length)))
+    for(let i = enabledPools.length; i < passwordLength; i ++){
+        chars.push(combinedPool.charAt(getSecureRandomInt(combinedPool.length)))
+    }
+    for (let i = chars.length - 1; i> 0; i--){
+        const j = getSecureRandomInt(i+1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    return chars.join('');
 }
 
 export function calculatePasswordStrength(password: string): string {

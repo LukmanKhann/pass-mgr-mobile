@@ -72,7 +72,7 @@ export default function AddPasswordScreen({ navigation }: IProps): JSX.Element {
 
   const handleGeneratePassword = (): void => {
     try {
-      const generated = generatePassword(8, {
+      const generated = generatePassword(16, {
         lowerCase: true,
         upperCase: true,
         numbers: true,

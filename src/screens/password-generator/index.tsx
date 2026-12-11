@@ -104,11 +104,11 @@ export default function PasswordGenerator(): JSX.Element {
   const [password, setPassword] = useState('');
   const [isPasswordGenerated, setIsPasswordGenerated] = useState(false);
   const [lowerCase, setLowerCase] = useState(true);
-  const [upperCase, setUpperCase] = useState(false);
-  const [numbers, setNumbers] = useState(false);
-  const [symbols, setSymbols] = useState(false);
+  const [upperCase, setUpperCase] = useState(true);
+  const [numbers, setNumbers] = useState(true);
+  const [symbols, setSymbols] = useState(true);
   const [passwordStrength, setPasswordStrength] = useState('');
-  const [sliderValue, setSliderValue] = useState(8);
+  const [sliderValue, setSliderValue] = useState(16);
 
   const elevatedCard: ViewStyle = {
     backgroundColor: colors.surface,
@@ -141,7 +141,8 @@ export default function PasswordGenerator(): JSX.Element {
       setIsPasswordGenerated(true);
       setPasswordStrength(calculatePasswordStrength(result));
     } catch {
-      CustomSnackbar.error('Please select at least one character type');
+      const message = error instanceof Error ? error.message : 'please select at least one characteer type'
+        CustomSnackbar.error(message);
     }
   };
 
@@ -155,10 +156,10 @@ export default function PasswordGenerator(): JSX.Element {
     setIsPasswordGenerated(false);
     setPasswordStrength('');
     setLowerCase(true);
-    setUpperCase(false);
-    setNumbers(false);
-    setSymbols(false);
-    setSliderValue(8);
+    setUpperCase(true);
+    setNumbers(true);
+    setSymbols(true);
+    setSliderValue(16);
   };
 
   return (
