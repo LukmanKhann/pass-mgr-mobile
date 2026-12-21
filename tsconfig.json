@@ -4,31 +4,16 @@
     "strict": true,
     "jsx": "react-native",
     "moduleResolution": "bundler",
+    "types": ["node", "jest"],
     "paths": {
-      "@components/*": [
-        "./src/components/*"
-      ],
-      "@screens/*": [
-        "./src/screens/*"
-      ],
-      "@hooks/*": [
-        "./src/hooks/*"
-      ],
-      "@theme/*": [
-        "./src/theme/*"
-      ],
-      "@navigation/*": [
-        "./src/navigation/*"
-      ],
-      "@context/*": [
-        "./src/context/*"
-      ],
-      "@global/*": [
-        "./src/global/*"
-      ],
-      "@motion/*": [
-        "./src/motion/*"
-      ]
+      "@components/*": ["./src/components/*"],
+      "@screens/*": ["./src/screens/*"],
+      "@hooks/*": ["./src/hooks/*"],
+      "@theme/*": ["./src/theme/*"],
+      "@navigation/*": ["./src/navigation/*"],
+      "@context/*": ["./src/context/*"],
+      "@global/*": ["./src/global/*"],
+      "@motion/*": ["./src/motion/*"]
     },
     "resolveJsonModule": true
   }
