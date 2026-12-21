@@ -1,18 +1,11 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import Clipboard from '@react-native-clipboard/clipboard';
-import { Alert } from 'react-native';
+import { useCallback, useContext, useEffect, useState } from "react";
+import Clipboard from "@react-native-clipboard/clipboard";
+import { Alert } from "react-native";
 
-import PasswordContext from '../../../context/PasswordContext/password-context.component';
+import PasswordContext from "../../../context/PasswordContext/password-context.component";
 
-import type { IPasswordItem } from '../../../global/types/common.type';
-import { CustomSnackbar } from '../../../global/utils/toast.util';
+import type { IPasswordItem } from "../../../global/types/common.type";
+import { CustomSnackbar } from "../../../global/utils/toast.util";
 
 interface IPasswordListState {
   filteredPasswords: IPasswordItem[];
@@ -42,73 +35,74 @@ export function usePasswordList(): IPasswordListState {
     useContext(PasswordContext);
 
   const [modalVisible, setModalVisible] = useState(false);
-  const [editId, setEditId] = useState('');
-  const [title, setTitle] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [category, setCategory] = useState('');
+  const [editId, setEditId] = useState("");
+  const [title, setTitle] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [category, setCategory] = useState("");
   const [modalPasswordVisible, setModalPasswordVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredPasswords, setFilteredPasswords] =
+    useState<IPasswordItem[]>(passwords);
   const [mutating, setMutating] = useState(false);
-  const passwordsRef = useRef(passwords);
 
   useEffect(() => {
-    passwordsRef.current = passwords;
-  }, [passwords]);
-
-  const filteredPasswords = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return passwords;
+    if (searchQuery.trim()) {
+      const filtered = passwords.filter(
+        (item) =>
+          item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.category?.toLowerCase().includes(searchQuery.toLowerCase()),
+      );
+      setFilteredPasswords(filtered);
+    } else {
+      setFilteredPasswords(passwords);
     }
-    return passwords.filter(
-      item =>
-        item.title?.toLowerCase().includes(normalizedQuery) ||
-        item.username?.toLowerCase().includes(normalizedQuery) ||
-        item.category?.toLowerCase().includes(normalizedQuery),
-    );
   }, [passwords, searchQuery]);
 
   const showSnackbar = useCallback(
     (
       message: string,
-      type: 'success' | 'error' | 'warning' | 'info' = 'info',
+      type: "success" | "error" | "warning" | "info" = "info",
     ) => {
       CustomSnackbar[type](message);
     },
     [],
   );
 
-  const handleEdit = useCallback((id: string) => {
-    const passwordToEdit = passwordsRef.current.find(item => item.id === id);
-    if (passwordToEdit) {
-      setEditId(id);
-      setTitle(passwordToEdit.title || '');
-      setUsername(passwordToEdit.username || '');
-      setPassword(passwordToEdit.password || '');
-      setCategory(passwordToEdit.category || 'others');
-      setModalVisible(true);
-    }
-  }, []);
+  const handleEdit = useCallback(
+    (id: string) => {
+      const passwordToEdit = passwords.find((item) => item.id === id);
+      if (passwordToEdit) {
+        setEditId(id);
+        setTitle(passwordToEdit.title || "");
+        setUsername(passwordToEdit.username || "");
+        setPassword(passwordToEdit.password || "");
+        setCategory(passwordToEdit.category || "others");
+        setModalVisible(true);
+      }
+    },
+    [passwords],
+  );
 
   const handleDelete = useCallback(
     (id: string) => {
       Alert.alert(
-        'Delete Password',
-        'Are you sure you want to delete this password?',
+        "Delete Password",
+        "Are you sure you want to delete this password?",
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: "Cancel", style: "cancel" },
           {
-            text: 'Delete',
-            style: 'destructive',
+            text: "Delete",
+            style: "destructive",
             onPress: async () => {
               try {
                 setMutating(true);
                 await deletePassword(id);
-                showSnackbar('Password deleted successfully', 'success');
+                showSnackbar("Password deleted successfully", "success");
               } catch {
-                showSnackbar('Failed to delete password', 'error');
+                showSnackbar("Failed to delete password", "error");
               } finally {
                 setMutating(false);
               }
@@ -130,18 +124,18 @@ export function usePasswordList(): IPasswordListState {
           values.title,
           values.username,
           values.password,
-          values.category ?? 'others',
+          values.category ?? "others",
         );
         setModalVisible(false);
         setModalPasswordVisible(false);
-        showSnackbar('Password updated successfully', 'success');
-        setEditId('');
-        setTitle('');
-        setUsername('');
-        setPassword('');
-        setCategory('');
+        showSnackbar("Password updated successfully", "success");
+        setEditId("");
+        setTitle("");
+        setUsername("");
+        setPassword("");
+        setCategory("");
       } catch {
-        showSnackbar('Failed to update password', 'error');
+        showSnackbar("Failed to update password", "error");
       } finally {
         setMutating(false);
       }
@@ -154,7 +148,7 @@ export function usePasswordList(): IPasswordListState {
     try {
       await loadPasswords();
     } catch {
-      showSnackbar('Failed to refresh passwords', 'error');
+      showSnackbar("Failed to refresh passwords", "error");
     } finally {
       setRefreshing(false);
     }
@@ -163,11 +157,11 @@ export function usePasswordList(): IPasswordListState {
   const copyUsername = useCallback(
     (itemUsername: string) => {
       if (!itemUsername) {
-        showSnackbar('No username to copy', 'error');
+        showSnackbar("No username to copy", "error");
         return;
       }
       Clipboard.setString(itemUsername);
-      showSnackbar('Username copied to clipboard', 'success');
+      showSnackbar("Username copied to clipboard", "success");
     },
     [showSnackbar],
   );
@@ -175,11 +169,11 @@ export function usePasswordList(): IPasswordListState {
   const copyPassword = useCallback(
     (itemPassword: string) => {
       if (!itemPassword) {
-        showSnackbar('No password to copy', 'error');
+        showSnackbar("No password to copy", "error");
         return;
       }
       Clipboard.setString(itemPassword);
-      showSnackbar('Password copied to clipboard', 'success');
+      showSnackbar("Password copied to clipboard", "success");
     },
     [showSnackbar],
   );
@@ -191,11 +185,11 @@ export function usePasswordList(): IPasswordListState {
   const closeModal = useCallback(() => {
     setModalVisible(false);
     setModalPasswordVisible(false);
-    setEditId('');
-    setTitle('');
-    setUsername('');
-    setPassword('');
-    setCategory('');
+    setEditId("");
+    setTitle("");
+    setUsername("");
+    setPassword("");
+    setCategory("");
   }, []);
 
   return {
