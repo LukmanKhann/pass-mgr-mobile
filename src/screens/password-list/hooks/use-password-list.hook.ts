@@ -1,4 +1,11 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Alert } from 'react-native';
 
@@ -43,22 +50,24 @@ export function usePasswordList(): IPasswordListState {
   const [modalPasswordVisible, setModalPasswordVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredPasswords, setFilteredPasswords] =
-    useState<IPasswordItem[]>(passwords);
   const [mutating, setMutating] = useState(false);
+  const passwordsRef = useRef(passwords);
 
   useEffect(() => {
-    if (searchQuery.trim()) {
-      const filtered = passwords.filter(
-        item =>
-          item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.category?.toLowerCase().includes(searchQuery.toLowerCase()),
-      );
-      setFilteredPasswords(filtered);
-    } else {
-      setFilteredPasswords(passwords);
+    passwordsRef.current = passwords;
+  }, [passwords]);
+
+  const filteredPasswords = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    if (!normalizedQuery) {
+      return passwords;
     }
+    return passwords.filter(
+      item =>
+        item.title?.toLowerCase().includes(normalizedQuery) ||
+        item.username?.toLowerCase().includes(normalizedQuery) ||
+        item.category?.toLowerCase().includes(normalizedQuery),
+    );
   }, [passwords, searchQuery]);
 
   const showSnackbar = useCallback(
@@ -71,20 +80,17 @@ export function usePasswordList(): IPasswordListState {
     [],
   );
 
-  const handleEdit = useCallback(
-    (id: string) => {
-      const passwordToEdit = passwords.find(item => item.id === id);
-      if (passwordToEdit) {
-        setEditId(id);
-        setTitle(passwordToEdit.title || '');
-        setUsername(passwordToEdit.username || '');
-        setPassword(passwordToEdit.password || '');
-        setCategory(passwordToEdit.category || 'others');
-        setModalVisible(true);
-      }
-    },
-    [passwords],
-  );
+  const handleEdit = useCallback((id: string) => {
+    const passwordToEdit = passwordsRef.current.find(item => item.id === id);
+    if (passwordToEdit) {
+      setEditId(id);
+      setTitle(passwordToEdit.title || '');
+      setUsername(passwordToEdit.username || '');
+      setPassword(passwordToEdit.password || '');
+      setCategory(passwordToEdit.category || 'others');
+      setModalVisible(true);
+    }
+  }, []);
 
   const handleDelete = useCallback(
     (id: string) => {

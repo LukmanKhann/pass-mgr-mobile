@@ -1,6 +1,8 @@
 import React, {
   createContext,
+  useCallback,
   useEffect,
+  useMemo,
   useState,
   useContext,
   useRef,
@@ -121,6 +123,37 @@ export const PasswordProvider = ({
     });
   };
 
+  const reconcileItems = (
+    prev: IPasswordItemShape[],
+    next: IPasswordItemShape[],
+  ): IPasswordItemShape[] => {
+    if (prev.length === 0) {
+      return next;
+    }
+    const prevById = new Map(prev.map(item => [item.id, item]));
+    let allSameOrderAndRef = prev.length === next.length;
+    const reconciled = next.map((item, index) => {
+      const existing = prevById.get(item.id);
+      if (
+        existing &&
+        existing.title === item.title &&
+        existing.username === item.username &&
+        existing.password === item.password &&
+        existing.createdAt === item.createdAt &&
+        existing.updatedAt === item.updatedAt &&
+        existing.category === item.category
+      ) {
+        if (existing !== prev[index]) {
+          allSameOrderAndRef = false;
+        }
+        return existing;
+      }
+      allSameOrderAndRef = false;
+      return item;
+    });
+    return allSameOrderAndRef ? prev : reconciled;
+  };
+
   useEffect(() => {
     if (!user) {
       return;
@@ -142,7 +175,7 @@ export const PasswordProvider = ({
             category: passwordData.category || 'General',
           };
         });
-        setPasswords(dedupeById(passwordsArray));
+        setPasswords(prev => reconcileItems(prev, dedupeById(passwordsArray)));
       } else {
         setPasswords([]);
       }
@@ -150,11 +183,15 @@ export const PasswordProvider = ({
     return unsubscribe;
   }, [user]);
 
-  const loadPasswords = async (): Promise<void> => {
-    if (!user) return;
+  const loadPasswords = useCallback(async (): Promise<void> => {
+    const currentUser = userRef.current;
+    if (!currentUser) return;
 
     try {
-      const passwordsRef = ref(FIREBASE_REALTIME_DB, `passwords/${user.uid}`);
+      const passwordsRef = ref(
+        FIREBASE_REALTIME_DB,
+        `passwords/${currentUser.uid}`,
+      );
       const snapshot = await get(passwordsRef);
 
       if (snapshot.exists()) {
@@ -171,93 +208,105 @@ export const PasswordProvider = ({
             category: passwordData.category || 'General',
           };
         });
-        setPasswords(dedupeById(passwordsArray));
+        setPasswords(prev => reconcileItems(prev, dedupeById(passwordsArray)));
       } else {
         setPasswords([]);
       }
     } catch (error) {
       console.error('Error loading passwords from Realtime Database:', error);
     }
-  };
+  }, []);
 
-  const addPassword = async (
-    title: string,
-    username: string,
-    password: string,
-    category?: string,
-  ): Promise<void> => {
-    if (!user) return;
+  const addPassword = useCallback(
+    async (
+      title: string,
+      username: string,
+      password: string,
+      category?: string,
+    ): Promise<void> => {
+      const currentUser = userRef.current;
+      if (!currentUser) return;
 
-    try {
-      const passwordsRef = ref(FIREBASE_REALTIME_DB, `passwords/${user.uid}`);
-      const newPasswordRef = push(passwordsRef);
+      try {
+        const passwordsRef = ref(
+          FIREBASE_REALTIME_DB,
+          `passwords/${currentUser.uid}`,
+        );
+        const newPasswordRef = push(passwordsRef);
 
-      const newPassword = {
-        title,
-        username: encryptData(username),
-        password: encryptData(password),
-        createdAt: getCurrentFormattedDate(),
-        updatedAt: getCurrentFormattedDate(),
-        category: category || 'General',
-      };
+        const newPassword = {
+          title,
+          username: encryptData(username),
+          password: encryptData(password),
+          createdAt: getCurrentFormattedDate(),
+          updatedAt: getCurrentFormattedDate(),
+          category: category || 'General',
+        };
 
-      await set(newPasswordRef, newPassword);
-    } catch (error) {
-      console.error('Error adding password to Realtime Database:', error);
-    }
-  };
+        await set(newPasswordRef, newPassword);
+      } catch (error) {
+        console.error('Error adding password to Realtime Database:', error);
+      }
+    },
+    [],
+  );
 
-  const editPassword = async (
-    id: string,
-    title: string,
-    username: string,
-    password: string,
-    category?: string,
-  ): Promise<void> => {
-    if (!user) return;
+  const editPassword = useCallback(
+    async (
+      id: string,
+      title: string,
+      username: string,
+      password: string,
+      category?: string,
+    ): Promise<void> => {
+      const currentUser = userRef.current;
+      if (!currentUser) return;
+
+      try {
+        const passwordRef = ref(
+          FIREBASE_REALTIME_DB,
+          `passwords/${currentUser.uid}/${id}`,
+        );
+
+        const updatedPassword = {
+          title,
+          username: encryptData(username),
+          password: encryptData(password),
+          updatedAt: getCurrentFormattedDate(),
+          category: category || 'General',
+        };
+
+        await update(passwordRef, updatedPassword);
+
+        setPasswords(prevPasswords =>
+          prevPasswords.map(item =>
+            item.id === id
+              ? {
+                  ...item,
+                  title,
+                  username,
+                  password,
+                  updatedAt: getCurrentFormattedDate(),
+                  category: category || 'General',
+                }
+              : item,
+          ),
+        );
+      } catch (error) {
+        console.error('Error updating password in Realtime Database:', error);
+      }
+    },
+    [],
+  );
+
+  const deletePassword = useCallback(async (id: string): Promise<void> => {
+    const currentUser = userRef.current;
+    if (!currentUser) return;
 
     try {
       const passwordRef = ref(
         FIREBASE_REALTIME_DB,
-        `passwords/${user.uid}/${id}`,
-      );
-
-      const updatedPassword = {
-        title,
-        username: encryptData(username),
-        password: encryptData(password),
-        updatedAt: getCurrentFormattedDate(),
-        category: category || 'General',
-      };
-
-      await update(passwordRef, updatedPassword);
-
-      setPasswords(prevPasswords =>
-        prevPasswords.map(item =>
-          item.id === id
-            ? {
-                ...item,
-                title,
-                username,
-                password,
-                updatedAt: getCurrentFormattedDate(),
-                category: category || 'General',
-              }
-            : item,
-        ),
-      );
-    } catch (error) {
-      console.error('Error updating password in Realtime Database:', error);
-    }
-  };
-
-  const deletePassword = async (id: string): Promise<void> => {
-    if (!user) return;
-
-    try {
-      const passwordRef = ref(
-        FIREBASE_REALTIME_DB,
-        `passwords/${user.uid}/${id}`,
+        `passwords/${currentUser.uid}/${id}`,
       );
       await remove(passwordRef);
 
@@ -267,18 +316,21 @@ export const PasswordProvider = ({
     } catch (error) {
       console.error('Error deleting password from Realtime Database:', error);
     }
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      passwords,
+      addPassword,
+      editPassword,
+      deletePassword,
+      loadPasswords,
+    }),
+    [passwords, addPassword, editPassword, deletePassword, loadPasswords],
+  );
 
   return (
-    <PasswordContext.Provider
-      value={{
-        passwords,
-        addPassword,
-        editPassword,
-        deletePassword,
-        loadPasswords,
-      }}
-    >
+    <PasswordContext.Provider value={contextValue}>
       {children}
     </PasswordContext.Provider>
   );
